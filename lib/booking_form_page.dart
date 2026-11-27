@@ -95,9 +95,13 @@ class _BookingFormPageState extends State<BookingFormPage> {
             children: [
               TextFormField(
                 controller: _nameController,
+                // Guest name
                 decoration: const InputDecoration(
                   labelText: 'Guest name',
-                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.person),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(16)),
+                  ),
                 ),
                 validator: validateName,
               ),
@@ -105,9 +109,13 @@ class _BookingFormPageState extends State<BookingFormPage> {
               TextFormField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
+                // Phone number
                 decoration: const InputDecoration(
                   labelText: 'Phone number',
-                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.phone),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(16)),
+                  ),
                 ),
                 validator: validatePhone,
               ),
@@ -156,10 +164,20 @@ class _BookingFormPageState extends State<BookingFormPage> {
                 onSelectionChanged: (Set<RoomPreference> next) =>
                     setState(() => _room = next.first),
               ),
-              SwitchListTile(
-                title: const Text('Include breakfast'),
-                value: _breakfast,
-                onChanged: (bool value) => setState(() => _breakfast = value),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+                decoration: BoxDecoration(
+                  color: _breakfast
+                      ? Theme.of(context).colorScheme.primaryContainer
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: SwitchListTile(
+                  title: const Text('Include breakfast'),
+                  value: _breakfast,
+                  onChanged: (bool value) => setState(() => _breakfast = value),
+                ),
               ),
               CheckboxListTile(
                 title: const Text('I accept the hotel policy'),
@@ -178,7 +196,16 @@ class _BookingFormPageState extends State<BookingFormPage> {
                   child: Text(policyError, style: errorStyle),
                 ),
               const SizedBox(height: 16),
-              FilledButton(onPressed: _submit, child: const Text('Reserve')),
+              FilledButton(
+                onPressed: _submit,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: const Text('Reserve'),
+              ),
             ],
           ),
         ),

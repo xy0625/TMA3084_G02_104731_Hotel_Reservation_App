@@ -13,7 +13,8 @@ class MainApp extends StatelessWidget {
       title: 'Hotel Reservation App',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+        appBarTheme: const AppBarTheme(centerTitle: true),
         useMaterial3: true,
       ),
       home: const BookingFormPage(),
