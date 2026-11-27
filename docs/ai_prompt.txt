@@ -1,0 +1,7 @@
+Context: Flutter app. Screen: lib/booking_form_page.dart (BookingFormPage).
+Requirement REQ-12: a guest can reserve a room only after
+entering valid details.
+Acceptance criteria: AC1 to AC5 (pasted below).
+Task: write one widget test for each acceptance criterion
+in test/booking_form_test.dart. Use flutter_test only.
+Start each test name with its AC number.
