@@ -1,8 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 
-import 'booking_form_page.dart';
+import 'auth/auth_gate.dart';
+import 'firebase_options.dart';
+import 'auth/login_page.dart';
+import 'auth/register_page.dart';
+import 'auth/startup_page.dart';
 
-void main() => runApp(const MainApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  runApp(const MainApp());
+}
 
 class MainApp extends StatelessWidget {
   const MainApp({super.key});
@@ -17,7 +28,12 @@ class MainApp extends StatelessWidget {
         appBarTheme: const AppBarTheme(centerTitle: true),
         useMaterial3: true,
       ),
-      home: const BookingFormPage(),
+      home: const AuthGate(),
+      routes: {
+        '/startup': (_) => const StartupPage(),
+        '/register': (_) => const RegisterPage(),
+        '/login': (_) => const LoginPage(),
+      },
     );
   }
 }
