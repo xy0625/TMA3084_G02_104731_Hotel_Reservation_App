@@ -1,3 +1,5 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hotel_reservation_app/hotel_map_page.dart';
 import 'package:latlong2/latlong.dart';
@@ -64,5 +66,30 @@ void main() {
 
   test('returns no nearest hotel when there are no mapped hotels', () {
     expect(findNearestHotel([], const LatLng(1.46, 110.43)), isNull);
+  });
+
+  testWidgets('loads hotel markers and shows selected hotel details', (
+    tester,
+  ) async {
+    final firestore = FakeFirebaseFirestore();
+    await firestore.collection('hotels').doc('roxy').set({
+      'name': 'Roxy Aiman Hotel',
+      'location': 'Kota Samarahan',
+      'latitude': 1.4681509,
+      'longitude': 110.4290985,
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(home: HotelMapPage(firestore: firestore)),
+    );
+    await tester.pumpAndSettle();
+
+    final marker = find.byTooltip('Roxy Aiman Hotel');
+    expect(marker, findsOneWidget);
+    await tester.tap(marker);
+    await tester.pump();
+
+    expect(find.text('Roxy Aiman Hotel'), findsOneWidget);
+    expect(find.text('Kota Samarahan'), findsOneWidget);
   });
 }

@@ -66,7 +66,9 @@ NearestHotel? findNearestHotel(
 }
 
 class HotelMapPage extends StatefulWidget {
-  const HotelMapPage({super.key});
+  const HotelMapPage({super.key, this.firestore});
+
+  final FirebaseFirestore? firestore;
 
   @override
   State<HotelMapPage> createState() => _HotelMapPageState();
@@ -86,7 +88,9 @@ class _HotelMapPageState extends State<HotelMapPage> {
   @override
   void initState() {
     super.initState();
-    _hotelsStream = FirebaseFirestore.instance.collection('hotels').snapshots();
+    _hotelsStream = (widget.firestore ?? FirebaseFirestore.instance)
+        .collection('hotels')
+        .snapshots();
     _searchController.addListener(_onSearchChanged);
   }
 
