@@ -1,9 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-
-import '../ai/gemini_question_page.dart';
-import '../booking_form_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -25,17 +21,26 @@ class _ProfilePageState extends State<ProfilePage> {
     final name = _displayName.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Enter a display name')));
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Enter a display name')));
       return;
     }
 
-    await FirebaseAuth.instance.currentUser?.updateDisplayName(name);
-    await FirebaseAuth.instance.currentUser?.reload();
-    if (!mounted) return;
-    _displayName.clear();
-    setState(() {});
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Display name updated')));
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      await user?.updateDisplayName(name);
+      await user?.reload();
+      if (!mounted) return;
+      _displayName.clear();
+      setState(() {});
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Display name updated')));
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message ?? 'Unable to update profile')),
+      );
+    }
   }
 
   Future<void> _deleteUser() async {
@@ -48,15 +53,14 @@ class _ProfilePageState extends State<ProfilePage> {
       if (!mounted) return;
       final message = error.code == 'requires-recent-login'
           ? 'Please log out and sign in again before deleting the account.'
-          : 'Unable to delete the account.';
+          : error.message ?? 'Unable to delete the account.';
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
-  Future<void> _logout() async {
-    await FirebaseAuth.instance.signOut();
-  }
+  Future<void> _logout() => FirebaseAuth.instance.signOut();
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +71,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My StayNest'),
+        title: const Text('My Profile'),
         actions: [
           IconButton(
             tooltip: 'Logout',
@@ -85,10 +89,27 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Account',
-                    style: Theme.of(context).textTheme.titleLarge,
+                  Center(
+                    child: CircleAvatar(
+                      radius: 36,
+                      child: Text(
+                        (user?.displayName?.isNotEmpty ?? false)
+                            ? user!.displayName![0].toUpperCase()
+                            : (providerEmail?.isNotEmpty ?? false)
+                            ? providerEmail![0].toUpperCase()
+                            : '?',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                    ),
                   ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Text(
+                      user?.displayName ?? 'StayNest guest',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                   const Divider(),
                   _InfoRow(
                     icon: Icons.email_outlined,
@@ -110,16 +131,16 @@ class _ProfilePageState extends State<ProfilePage> {
                     label: 'Last sign in',
                     value: user?.metadata.lastSignInTime?.toString() ?? '-',
                   ),
-                  _InfoRow(
-                    icon: Icons.fingerprint,
-                    label: 'UID',
-                    value: user?.uid ?? '-',
-                  ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
+          Text(
+            'Account settings',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
           TextField(
             controller: _displayName,
             decoration: const InputDecoration(
@@ -134,98 +155,14 @@ class _ProfilePageState extends State<ProfilePage> {
             icon: const Icon(Icons.save),
             label: const Text('Save display name'),
           ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const BookingFormPage(),
-                ),
-              );
-            },
-            icon: const Icon(Icons.hotel),
-            label: const Text('Book a room'),
-          ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const GeminiQuestionPage(),
-                ),
-              );
-            },
-            icon: const Icon(Icons.auto_awesome),
-            label: const Text('Ask Gemini'),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 24),
           OutlinedButton.icon(
             onPressed: _deleteUser,
             icon: const Icon(Icons.delete_outline),
-            label: const Text('Delete user'),
+            label: const Text('Delete account'),
             style: OutlinedButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,
             ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'My reservations',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: FirebaseFirestore.instance
-                .collection('reservations')
-                .where('uid', isEqualTo: user?.uid)
-                .snapshots(),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Text('Unable to load reservations: ${snapshot.error}');
-              }
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: CircularProgressIndicator(),
-                  ),
-                );
-              }
-
-              final documents = snapshot.data?.docs ?? [];
-              if (documents.isEmpty) {
-                return const Card(
-                  child: ListTile(
-                    leading: Icon(Icons.hotel_outlined),
-                    title: Text('No reservations yet'),
-                  ),
-                );
-              }
-
-              return Column(
-                children: documents.map((document) {
-                  final data = document.data();
-                  final checkIn = data['checkIn'];
-                  final checkInText = checkIn is Timestamp
-                      ? MaterialLocalizations.of(context)
-                            .formatShortDate(checkIn.toDate())
-                      : '-';
-                  return Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.bed),
-                      title: Text(data['hotelName']?.toString() ?? '-'),
-                      subtitle: Text(
-                        'Guest: ${data['guestName']?.toString() ?? '-'}\n'
-                        'Check-in: $checkInText\n'
-                        '${data['guests'] ?? '-'} guests • '
-                        '${data['roomPreference'] ?? '-'}',
-                      ),
-                    ),
-                  );
-                }).toList(),
-              );
-            },
           ),
         ],
       ),

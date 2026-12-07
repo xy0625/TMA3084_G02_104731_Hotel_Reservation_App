@@ -13,6 +13,7 @@ const _testHotels = [
 
 Future<void> pumpForm(
   WidgetTester tester, {
+  String? initialHotelId,
   Future<void> Function(Map<String, dynamic> reservation)? reservationWriter,
 }) async {
   tester.view.physicalSize = const Size(800, 2400);
@@ -21,6 +22,7 @@ Future<void> pumpForm(
   await tester.pumpWidget(
     MaterialApp(
       home: BookingFormPage(
+        initialHotelId: initialHotelId,
         hotels: _testHotels,
         currentUserId: () => 'test-user',
         reservationWriter: reservationWriter ?? (_) async {},
@@ -46,6 +48,14 @@ void main() {
     expect(find.text('Please select a hotel'), findsOneWidget);
     expect(find.text('Choose a check-in date'), findsOneWidget);
     expect(find.text('Please accept the hotel policy'), findsOneWidget);
+  });
+
+  testWidgets('a hotel selected from the Hotels tab is preselected', (
+    tester,
+  ) async {
+    await pumpForm(tester, initialHotelId: 'hotel_001');
+
+    expect(find.text('Grand Hotel · Kuala Lumpur'), findsOneWidget);
   });
 
   testWidgets('AC2: phone number with fewer than 10 digits is rejected', (

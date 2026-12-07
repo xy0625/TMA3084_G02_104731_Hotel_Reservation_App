@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import 'profile_page.dart';
+import 'staynest_shell.dart';
 import 'startup_page.dart';
 
 class AuthGate extends StatelessWidget {
@@ -19,7 +19,7 @@ class AuthGate extends StatelessWidget {
         }
         return snapshot.data == null
             ? const StartupPage()
-            : const ProfilePage();
+            : const StayNestShell();
       },
     );
   }

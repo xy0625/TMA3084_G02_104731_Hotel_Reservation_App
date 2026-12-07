@@ -44,11 +44,13 @@ class HotelOption {
 class BookingFormPage extends StatefulWidget {
   const BookingFormPage({
     super.key,
+    this.initialHotelId,
     this.hotels,
     this.currentUserId,
     this.reservationWriter,
   });
 
+  final String? initialHotelId;
   final List<HotelOption>? hotels;
   final String? Function()? currentUserId;
   final Future<void> Function(Map<String, dynamic> reservation)?
@@ -76,6 +78,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
   @override
   void initState() {
     super.initState();
+    _selectedHotelId = widget.initialHotelId;
     final hotels = widget.hotels;
     _hotelsFuture = hotels == null ? _loadHotels() : Future.value(hotels);
   }
