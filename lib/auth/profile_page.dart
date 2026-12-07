@@ -1,6 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../ai/gemini_question_page.dart';
 import '../booking_form_page.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -146,6 +148,19 @@ class _ProfilePageState extends State<ProfilePage> {
             label: const Text('Book a room'),
           ),
           const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const GeminiQuestionPage(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.auto_awesome),
+            label: const Text('Ask Gemini'),
+          ),
+          const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _deleteUser,
             icon: const Icon(Icons.delete_outline),
@@ -153,6 +168,64 @@ class _ProfilePageState extends State<ProfilePage> {
             style: OutlinedButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,
             ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'My reservations',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('reservations')
+                .where('uid', isEqualTo: user?.uid)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Text('Unable to load reservations: ${snapshot.error}');
+              }
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: CircularProgressIndicator(),
+                  ),
+                );
+              }
+
+              final documents = snapshot.data?.docs ?? [];
+              if (documents.isEmpty) {
+                return const Card(
+                  child: ListTile(
+                    leading: Icon(Icons.hotel_outlined),
+                    title: Text('No reservations yet'),
+                  ),
+                );
+              }
+
+              return Column(
+                children: documents.map((document) {
+                  final data = document.data();
+                  final checkIn = data['checkIn'];
+                  final checkInText = checkIn is Timestamp
+                      ? MaterialLocalizations.of(context)
+                            .formatShortDate(checkIn.toDate())
+                      : '-';
+                  return Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.bed),
+                      title: Text(data['hotelName']?.toString() ?? '-'),
+                      subtitle: Text(
+                        'Guest: ${data['guestName']?.toString() ?? '-'}\n'
+                        'Check-in: $checkInText\n'
+                        '${data['guests'] ?? '-'} guests • '
+                        '${data['roomPreference'] ?? '-'}',
+                      ),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
           ),
         ],
       ),
